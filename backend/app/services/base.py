@@ -43,6 +43,10 @@ class BaseModuleService:
     def get_entry(self, entry_id: int) -> dict[str, Any] | None:
         return store.find(self.MODULE, entry_id)
 
+    def mask_export_items(self, items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """导出清单前的脱敏钩子：默认不处理，受控字段由具体模块重写。"""
+        return items
+
     def create_entry(self, values: dict[str, Any]) -> tuple[dict[str, Any] | None, list[str]]:
         missing = [
             field for field in self.REQUIRED_FIELDS

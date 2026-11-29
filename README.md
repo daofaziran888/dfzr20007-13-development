@@ -76,3 +76,24 @@ npm run dev
   `frontend/src/domain/<模块>.ts`，用于承载各模块的业务规则。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 举报人联系授权与回访交接
+
+公众举报默认没有回访权限，完整联系方式由独立的授权域控制（不占用 18 个业务模块
+的 store 表）：
+
+- 领域服务：`backend/app/services/contact_authorization.py`，API：
+  `backend/app/routers/contact.py`（前缀 `/api/contact`）。
+- 经办人批准回访后生成**回访授权单**（编号 `HF-年份-序号`），授权同时生成一笔
+  “待联系”回访；督办整改可凭督办单回溯公众举报发起授权（`grant-by-rectify`）。
+- 完整举报人联系只对授权单上的**当前经办人**开放：`/api/public_report` 列表、
+  详情与 CSV 导出一律脱敏，撤销授权或交接后旧凭据取号返回 403，取号成败均留痕
+  （`/api/contact/access-logs`）。
+- 交接只转移授权单的当前经办人，保留实际通话办理人；撤销授权会把“尚未联系”的
+  回访退回关闭（无需再拨一次），已形成的在途结论仍可由继任者归档。
+- 归档快照只保留办理人、通话/提交/归档时点、原授权编号与结论，回查不披露联系
+  内容。待办接口 `/api/contact/todos` 区分“在途结论待归档”和“尚未联系”。
+- 系统暂无登录体系，经办人身份通过 `X-Operator` 请求头或
+  `POST /api/contact/switch-user` 模拟。
+- 前端入口：侧边栏“回访授权台”（`ContactConsoleView.vue`）与
+  “督办详情·回访”（`RectifyContactView.vue`）。
